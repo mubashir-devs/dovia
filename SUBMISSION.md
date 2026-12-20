@@ -9,7 +9,7 @@
 | **README** | [README.md](README.md) |
 | **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | **AI workflow** | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| **Walkthrough video** | ⏳ **PENDING**: not recorded yet. Script: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md); link goes in [VIDEO_LINK.txt](VIDEO_LINK.txt) |
+| **Walkthrough video** | **https://drive.google.com/file/d/1xSEWXOnB2gcn_5ccrnusE-D6wcBkFGkc/view?usp=sharing** (4:55, captioned, no voice-over; also in [VIDEO_LINK.txt](VIDEO_LINK.txt)). Recorded on the live app by [`scripts/record-walkthrough.mjs`](scripts/record-walkthrough.mjs). |
 | **Screenshots** | [screenshots/](screenshots/README.md): real captures of the app (local production build) |
 
 ## Demo credentials
@@ -70,6 +70,21 @@ What the production E2E run covers:
 - read-only access for viewers
 - mobile: navigation, no horizontal overflow, create, autosave, share
 
+## Status: working, incomplete, next
+
+**Working end to end, verified on production:** creating, renaming, editing and reopening documents with rich text; autosave; `.txt`/`.md` import; owner-controlled sharing with *Can edit* / *Can view*; *Shared with me*; access denial for users without a share; persistence in Neon Postgres.
+
+**Optional stretch done:** role-based sharing permissions beyond basic access (*Can edit* vs *Can view*, enforced on the server).
+
+**Incomplete or not started (deliberately deprioritized):** real authentication, real-time co-editing, version history, comments, export, DOCX/PDF import. Details below.
+
+**With another 2–4 hours I would build:**
+
+1. An overwrite warning: send the `updated_at` the client last saw with each save, and ask before replacing someone else's newer save (about 1 hour)
+2. Version history: a snapshot on each meaningful save, with a list and a one-click restore (1–2 hours)
+3. Markdown export, reusing the import mapping in reverse (about 30 minutes)
+4. A CI workflow running lint, typecheck, Vitest and Playwright on every push (about 30 minutes)
+
 ## Known limitations
 
 - Demo authentication only (no passwords or sign-up)
@@ -90,7 +105,7 @@ What the production E2E run covers:
 6. DOCX import, and PDF/DOCX export
 7. CI pipeline running lint, typecheck, Vitest and Playwright on every PR
 
-## Walkthrough recording checklist
+## Walkthrough recording checklist (for a narrated re-recording)
 
 1. Intro (≈15 s): what Dovia is, and the stack in one sentence
 2. Sign in as Alex. Point out the demo-auth notice and the user switcher.

@@ -92,6 +92,10 @@ The developer asked Claude Code to commit, push, deploy to Vercel with hosted Po
   - A scripted session recorded console and network errors: none (only cancelled link prefetches).
   - Vercel runtime logs showed 0 errors.
 
+## Walkthrough video
+
+The developer asked Claude Code to produce the walkthrough video. Recording through Loom wasn't possible: it needs Chrome's screen-share picker and microphone prompts, which the browser automation can't (and shouldn't) approve. Instead Claude Code wrote [`scripts/record-walkthrough.mjs`](scripts/record-walkthrough.mjs). It drives the **live production app** with Playwright, shows a cursor and captions on screen, and adds title cards for architecture, scope and AI usage. The file was rehearsed against a local build first, so production was recorded once. The video has captions but **no voice-over**, and the closing card says it was recorded by a script. Frames were checked before uploading, and the video was compressed (VP9) to fit the Drive upload limit.
+
 ## How UX quality was evaluated
 
 - **Screenshots.** A Playwright script captured the login, dashboard, *Shared with me*, editor and share dialog at **1440×900** and **390×844**. The assistant inspected the images and fixed what it saw: the missing accessible name, oversized mobile cards, and duplicate preview text.

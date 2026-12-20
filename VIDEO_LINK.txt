@@ -1,7 +1,9 @@
-Dovia — walkthrough video
+Dovia — walkthrough video (4 min 55 s)
 
-Status: PENDING. The video has not been recorded or uploaded yet.
+Video URL: https://drive.google.com/file/d/1xSEWXOnB2gcn_5ccrnusE-D6wcBkFGkc/view?usp=sharing
 
-Video URL: <PLACEHOLDER: replace this line with the real video URL after uploading>
-
-Script: VIDEO_SCRIPT.md
+Hosted on Google Drive, shared as "Anyone with the link: Viewer".
+Captioned screen recording of the live app (https://dovia-ten.vercel.app) with title cards; no voice-over.
+It was recorded by scripts/record-walkthrough.mjs (Playwright) driving the production deployment.
+Covers: main user flow, what works end to end, deprioritized scope, key implementation decisions, AI workflow.
+Outline: VIDEO_SCRIPT.md

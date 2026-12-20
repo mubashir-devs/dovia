@@ -1,5 +1,28 @@
 # Dovia — 5-minute walkthrough script
 
+## Recorded version (published)
+
+**Link:** https://drive.google.com/file/d/1xSEWXOnB2gcn_5ccrnusE-D6wcBkFGkc/view?usp=sharing (4:55)
+
+The published video was recorded by [`scripts/record-walkthrough.mjs`](scripts/record-walkthrough.mjs) against **https://dovia-ten.vercel.app**. It has on-screen captions and title cards and **no voice-over**. Re-run it with `node scripts/record-walkthrough.mjs <baseUrl> <outDir>`. What it actually does on the live app:
+
+1. Intro card: what Dovia is, and the stack
+2. Login page (demo account picker), then sign in as **Sarah Chen**
+3. Dashboard, *Shared with me*, *My documents*, and a content search for "roadmap"
+4. **New document**, renamed *Product launch plan*: H1, bold, italic, underline, H2, bulleted and numbered lists. Autosave reaches *Saved*, then a **reload** shows everything persisted.
+5. **Import**: the supported-types hint, a `.pdf` rejected with an error, then `e2e/fixtures/roadmap.md` imported as an editable document, edited and autosaved
+6. **Share** *Product launch plan* with **Jordan Lee** (*Can edit*), with a confirmation toast
+7. Switch to **Jordan**: the document appears under *Shared with me* (owner Sarah, *Can edit*). Jordan adds a list item and it autosaves. The share dialog is read-only for non-owners.
+8. Jordan opens the direct URL of Sarah's unshared *Q3 planning notes* and gets **access denied**
+9. Back as Sarah, Jordan's edit is visible. Sarah changes Jordan to *Can view*. As Jordan, the editor is now **read-only** with a notice.
+10. Title cards: how access control works (`resolveAccess`), key decisions, deprioritized scope and the next 2–4 hours, AI workflow, and where to try it
+
+Sarah and Jordan are used instead of Alex because Alex's production account also holds documents left by the automated E2E runs.
+
+## Script for a narrated re-recording
+
+The script below is for recording the walkthrough again with your own voice (Loom, YouTube or similar).
+
 **Setup before recording**
 
 - Open the live app at **https://dovia-ten.vercel.app** in a fresh private window, signed out.

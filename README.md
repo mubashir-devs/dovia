@@ -1,7 +1,8 @@
 # Dovia
 
 **Live demo:** https://dovia-ten.vercel.app (sign in with any demo account; no password)
-**Source:** https://github.com/mubashir-devs/dovia
+**Source:** https://github.com/mubashir-devs/dovia  
+**Walkthrough video (4:55):** https://drive.google.com/file/d/1xSEWXOnB2gcn_5ccrnusE-D6wcBkFGkc/view?usp=sharing
 
 Dovia is a collaborative document editor inspired by Google Docs, built as a 3-hour MVP. You can create rich-text documents, import `.txt` and `.md` files, and share documents with other users as editors or viewers. All access checks run on the server, and everything is stored in PostgreSQL.
 
@@ -214,7 +215,7 @@ src/
     documents/          service.ts (business rules + access control), content.ts (validation)
     import/convert.ts   file validation, TXT/Markdown → Tiptap JSON
 drizzle/                SQL migrations
-scripts/                migrate.ts, seed.ts
+scripts/                migrate.ts, seed.ts, capture-screenshots.mjs, record-walkthrough.mjs
 tests/                  Vitest
 e2e/                    Playwright
 ```
