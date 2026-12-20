@@ -15,7 +15,7 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "db:setup": "npm run db:migrate && npm run db:seed",
-    "build:deploy": "npm run db:migrate && next build"
+    "build:deploy": "npm run db:migrate && npm run db:seed && next build"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

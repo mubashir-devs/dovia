@@ -41,8 +41,9 @@ export async function createDb(url: string): Promise<DbHandle> {
   if (url.startsWith("postgres://") || url.startsWith("postgresql://")) {
     const { default: postgres } = await import("postgres");
     const { drizzle } = await import("drizzle-orm/postgres-js");
-    // prepare:false keeps us compatible with transaction-mode poolers (Supabase/PgBouncer).
-    const client = postgres(url, { prepare: false, max: Number(process.env.DB_POOL_MAX ?? 5) });
+    const { url: cleanUrl, options } = splitPgUrl(url);
+    // prepare:false keeps us compatible with transaction-mode poolers (Neon, Supabase/PgBouncer).
+    const client = postgres(cleanUrl, { prepare: false, max: Number(process.env.DB_POOL_MAX ?? 5), ...options });
     const db = drizzle(client, { schema }) as unknown as Db;
     return { db, kind: "postgres", close: () => client.end() };
   }
@@ -50,6 +51,27 @@ export async function createDb(url: string): Promise<DbHandle> {
   throw new Error(
     "DATABASE_URL must start with postgres://, postgresql:// or pglite: (see .env.example)",
   );
+}
+
+const DRIVER_URL_PARAMS = ["channel_binding", "target_session_attrs", "require_auth"] as const;
+
+/**
+ * The `postgres` driver forwards URL query parameters it doesn't recognise to the server as
+ * startup settings. libpq-style parameters that hosted providers put in their connection strings
+ * (e.g. Neon's `channel_binding=require`) would then be rejected by Postgres as unknown settings,
+ * so move them out of the URL and into the driver's own options. `sslmode` is handled natively.
+ */
+export function splitPgUrl(url: string): { url: string; options: Record<string, string> } {
+  const parsed = new URL(url);
+  const options: Record<string, string> = {};
+  for (const key of DRIVER_URL_PARAMS) {
+    const value = parsed.searchParams.get(key);
+    if (value !== null) {
+      options[key] = value;
+      parsed.searchParams.delete(key);
+    }
+  }
+  return { url: parsed.toString(), options };
 }
 
 export function databaseUrl(): string {

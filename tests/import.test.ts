@@ -112,3 +112,12 @@ describe("validateContent", () => {
     expect(validateContent(big).ok).toBe(false);
   });
 });
+
+describe("splitPgUrl", () => {
+  it("moves libpq-only params out of the URL and keeps sslmode", async () => {
+    const { splitPgUrl } = await import("@/db/client");
+    const res = splitPgUrl("postgresql://u:p@host.example/db?sslmode=require&channel_binding=require");
+    expect(res.options).toEqual({ channel_binding: "require" });
+    expect(res.url).toBe("postgresql://u:p@host.example/db?sslmode=require");
+  });
+});

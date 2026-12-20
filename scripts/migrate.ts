@@ -6,7 +6,10 @@ import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
 import { createDb, databaseUrl } from "../src/db/client";
 
 async function main() {
-  const handle = await createDb(databaseUrl());
+  // Prefer a direct (non-pooled) connection for DDL when the host provides one
+  // (Neon's Vercel integration sets DATABASE_URL_UNPOOLED; Prisma-style setups use DIRECT_URL).
+  const url = process.env.DATABASE_URL_UNPOOLED || process.env.DIRECT_URL || databaseUrl();
+  const handle = await createDb(url);
   const migrationsFolder = "./drizzle";
   console.log(`Applying migrations to ${handle.kind} database…`);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
