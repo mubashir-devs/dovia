@@ -18,6 +18,16 @@ Next.js server (App Router)
 Drizzle ORM ──► PostgreSQL (hosted)   or   PGlite (embedded Postgres, local/dev/tests)
 ```
 
+**Production:** Vercel (serverless functions, `iad1`) connects to Neon Postgres (AWS `us-east-1`) over TLS.
+
+```
+GitHub main ──push──► Vercel build: npm run build:deploy
+                        ├─ db:migrate  → Neon (direct URL, DATABASE_URL_UNPOOLED)
+                        ├─ db:seed     → Neon (idempotent demo users + sample docs)
+                        └─ next build
+Browser ──HTTPS──► dovia-ten.vercel.app ──► Next.js functions ──TLS, pooled──► Neon (DATABASE_URL)
+```
+
 There is no separate API server. The UI calls typed Server Actions, and pages are Server Components that query through the same service layer. Next.js is the only runtime.
 
 ## Frontend structure
@@ -66,7 +76,13 @@ document_shares
 - **Sharing is a join table**, not an array column. That gives referential integrity, one row per (document, user), cheap "Shared with me" lookups through the `user_id` index, and a place to store the permission.
 - **`plain_text`** is derived on the server on every write. It powers search and dashboard previews without parsing JSON in SQL.
 - **`last_edited_by_id`** lets the editor show "Last edit by Sarah" on shared documents.
-- **Migrations.** Generated as SQL by drizzle-kit (`drizzle/0000_init.sql`), committed, and applied by `scripts/migrate.ts`. The same files run against hosted Postgres in production and PGlite in dev and tests.
+- **Migrations.** Generated as SQL by drizzle-kit (`drizzle/0000_init.sql`), committed, and applied by `scripts/migrate.ts`. The same files run against hosted Postgres in production and PGlite in dev and tests. In production they run during the Vercel build, over the direct connection (`DATABASE_URL_UNPOOLED`) when it's set, and Drizzle records applied migrations in `drizzle.__drizzle_migrations`.
+
+### Hosted Postgres connection details
+
+- **Pooling.** The app connects through Neon's PgBouncer pooler (`DATABASE_URL`, transaction mode). The `postgres` driver runs with `prepare: false`, because server-side prepared statements don't survive transaction-mode pooling. Each function instance keeps at most `DB_POOL_MAX` (default 5) connections, cached on `globalThis`.
+- **TLS.** `sslmode=require` in the URL is handled natively by the driver.
+- **libpq-only URL parameters.** Provider connection strings include parameters such as `channel_binding=require`. The driver forwards any URL parameter it doesn't recognise to the server as a startup setting, which Postgres rejects. `splitPgUrl()` in `src/db/client.ts` moves `channel_binding`, `target_session_attrs` and `require_auth` into driver options instead. This was found by reading the driver source before the first deploy, and it's covered by a unit test.
 
 ## Document persistence strategy
 
@@ -133,6 +149,6 @@ The raw file is never stored. Server Action bodies are allowed up to 2 MB (`next
 
 ## Scope tradeoffs
 
-- **Done (P0 and P1):** everything listed in the README feature table, plus view-only permission, revoke, delete, content search and previews, plus 27 integration tests and 6 E2E tests.
+- **Done (P0 and P1):** everything listed in the README feature table, plus view-only permission, revoke, delete, content search and previews, plus 28 unit/integration tests and 8 E2E tests (7 desktop, 1 mobile). All 8 E2E tests pass against the live production deployment.
 - **Not done (P2):** version history, comments, real-time presence and collaborative editing (would need Yjs and a WebSocket provider), PDF export.
 - **Not done (production hardening):** real authentication, rate limiting, pagination, full-text search index, optimistic-concurrency conflict detection.

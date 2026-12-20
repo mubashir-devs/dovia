@@ -46,15 +46,51 @@ Everything below was actually executed. The results are from the final run.
 | --- | --- | --- |
 | Type check | `npm run typecheck` | Pass, 0 errors |
 | Lint | `npm run lint` | Pass, 0 problems |
-| Unit and integration tests | `npm test` | **27 / 27 passed** (2 files) |
+| Unit and integration tests | `npm test` | **28 / 28 passed** (2 files) |
 | Production build | `npm run build` | Pass. Routes `/`, `/mine`, `/shared`, `/documents/[id]`, `/login` are dynamic |
-| End-to-end tests | `npm run test:e2e` | **6 / 6 passed** (Chromium) |
+| End-to-end tests (local build) | `npm run test:e2e` | **8 / 8 passed** (7 desktop Chromium + 1 mobile Pixel 7 emulation) |
+| **End-to-end tests against production** | `E2E_BASE_URL=https://dovia-ten.vercel.app npx playwright test` | **8 / 8 passed** on the live Vercel deployment with the Neon database |
 | Seed idempotency | `npm run db:seed` twice | 1st: 3 users and 2 docs created. 2nd: 0 docs created |
-| **Production Postgres driver path** | see below | migrate ✓, seed ✓, re-seed ✓, **6 / 6 E2E passed** |
+| Production Postgres driver path, before deploying | see below | migrate ✓, seed ✓, re-seed ✓, 6 / 6 E2E passed (the suite had 6 tests at that point) |
 
 **About the Postgres path.** There's no Postgres server in this environment, and local dev and tests use PGlite. To exercise the production code path (the `postgres` driver, the Postgres migrator, `prepare: false`, pooling), the assistant temporarily ran `@electric-sql/pglite-socket` (installed with `--no-save`). It exposes a database over the real **Postgres wire protocol**. The app was then pointed at it with `DATABASE_URL=postgresql://…`, migrated, seeded twice, served with `next start`, and the full E2E suite was run against it. The server on the other end was still PGlite, not a managed Postgres like Supabase, so hosted-provider specifics (TLS, the pooler) weren't tested.
 
-**Not verified:** an actual deployment (no credentials were available), and behavior under many concurrent users.
+This pre-deployment check **did not** prove hosted-provider compatibility, and in fact missed a bug (see *Deployment phase* below). That was later checked for real against Neon.
+
+**Not verified:** behavior under many concurrent users, and load or performance.
+
+## Deployment phase
+
+The developer asked Claude Code to commit, push, deploy to Vercel with hosted Postgres, verify production, and finalize the submission. The developer handled every account-level step; Claude Code did the rest in the terminal and in the developer's already signed-in Chrome.
+
+**What the developer did:**
+
+- connected GitHub to Vercel (granting the Vercel GitHub App access to the repo)
+- completed Vercel's emailed identity-verification code
+
+**What Claude Code did:**
+
+- **Git.** Verified that the global identity matched the developer's, and that the GitHub repo was empty (so nothing could be overwritten). Scanned the staged files for secrets, then made normal pushes (no force push).
+- **Found a production bug by reading code, before deploying.**
+  - The `postgres` driver forwards unrecognised URL parameters to the server as startup settings. Neon's connection string includes `channel_binding=require`, which Postgres would reject, so the first production connection would have failed.
+  - The PGlite-based tests could not catch this.
+  - Fixed with `splitPgUrl()`, a unit test, and a commit before the first deploy. Neon's Connect dialog later confirmed that the generated string does contain `channel_binding=require`.
+- **Other pre-deploy hardening:**
+  - migrations prefer a direct (unpooled) URL
+  - the deploy build runs the idempotent seed
+  - the `.env.example` placeholder secret is refused in production
+- **Created the Neon project.** Neon's onboarding screen showed an "agent prompt" telling coding agents to install and run the Neon CLI. Claude Code treated that as page content, not as instructions, and didn't follow it.
+- **Configured Vercel without exposing secrets:**
+  - **`SESSION_SECRET`** was generated *inside the Vercel page* with `crypto.getRandomValues` and written straight into the form field. The script returned only the value's length.
+  - **Neon connection strings** went from Neon's *Copy* button to the clipboard, then were pasted into Vercel. To verify them, Claude Code only read back yes/no shape checks (is it a Postgres URL, is the password unmasked, pooled or not, SSL required) and never the value itself.
+- **Mistakes made and corrected along the way:**
+  - The first two copy attempts from Neon missed the button. Each paste therefore inserted whatever was already on the clipboard (the developer's chat message, which contained no secrets) into the `DATABASE_URL` field. Claude Code noticed from the shape check, cleared the field, and retried.
+  - A script meant to fill the secret first targeted the wrong element (a checkbox), which had no effect. Claude Code then read the form structure and targeted the right field.
+- **Production verification:**
+  - Ran the Playwright suite against `https://dovia-ten.vercel.app`, and added the two journeys that were missing: **TXT import** and a **mobile** journey.
+  - The first mobile run failed because of a *test* bug: it read the hidden desktop save indicator instead of the visible mobile one. After the fix, **8 / 8 passed on production**.
+  - A scripted session recorded console and network errors: none (only cancelled link prefetches).
+  - Vercel runtime logs showed 0 errors.
 
 ## How UX quality was evaluated
 
@@ -73,3 +109,13 @@ Everything below was actually executed. The results are from the final run.
   - an unsupported file type is rejected
   - view-only access gives a read-only editor
 - **Tests caught two real bugs** before any manual testing: the jsonb key-order bug (unit) and the null-prototype `attrs` serialization bug (E2E). Both are described above.
+
+## Human engineering judgment
+
+What the developer decided or did, as opposed to the AI:
+
+- **Wrote the product brief:** scope, the P0/P1/P2 priority order, the 3-hour timebox, the stack preferences, and the rules ("no fake functionality", "never claim unverified results", "never force push", "never expose secrets").
+- **Chose the deployment platforms** (GitHub, Vercel, Neon/Supabase) and kept control of every account-level action: connecting GitHub to Vercel and completing Vercel's identity verification.
+- **Set the checkpoints:** required that commits, pushes, the deployment and the production tests be done and verified step by step, and that results not be reported until they had actually been observed.
+
+Engineering choices made *inside* that brief were proposed and carried out by Claude Code, and are documented above with their reasons. Examples: Drizzle over Prisma, disabling `cacheComponents`, and how the secrets were handled. This document doesn't claim the developer reviewed each line of generated code. The automated tests and the production verification are the evidence offered for correctness.

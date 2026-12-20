@@ -11,7 +11,7 @@ async function signInAs(page: Page, name: string) {
 }
 
 async function waitForSaved(page: Page) {
-  await expect(page.locator('[data-save-status="saved"]').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('[data-save-status="saved"]:visible').first()).toBeVisible({ timeout: 15_000 });
 }
 
 test("redirects signed-out visitors to the demo login", async ({ page }) => {
@@ -130,6 +130,26 @@ test("imports a Markdown file into an editable document", async ({ page }) => {
   await waitForSaved(page);
   await page.reload();
   await expect(editor).toContainText("Build edited");
+});
+
+test("imports a plain-text file into an editable document", async ({ page }) => {
+  await signInAs(page, "Alex Morgan");
+  await page.getByRole("button", { name: "Import file" }).first().click();
+  await page.getByTestId("import-input").setInputFiles(path.join(__dirname, "fixtures", "meeting-notes.txt"));
+  await expect(page).toHaveURL(/\/documents\/[0-9a-f-]+$/);
+  await expect(page.getByRole("textbox", { name: "Document title" })).toHaveValue("meeting notes");
+  const editor = page.locator(".dovia-prose");
+  // Blank lines become paragraphs; single newlines become line breaks.
+  await expect(editor.locator("p")).toHaveCount(3);
+  await expect(editor.locator("p").first()).toContainText("Weekly sync notes");
+  await expect(editor.locator("p br")).toHaveCount(3);
+
+  await editor.click();
+  await page.keyboard.press("Control+End");
+  await page.keyboard.type(" Done.");
+  await waitForSaved(page);
+  await page.reload();
+  await expect(editor).toContainText("Sarah drafts the announcement. Done.");
 });
 
 test("rejects unsupported file types with a clear message", async ({ page }) => {

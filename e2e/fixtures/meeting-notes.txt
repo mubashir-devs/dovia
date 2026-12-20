@@ -1,0 +1,8 @@
+Weekly sync notes
+Attendees: Alex, Sarah
+
+Decisions
+Ship the beta on Friday.
+
+Follow-ups
+Sarah drafts the announcement.

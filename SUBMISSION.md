@@ -4,12 +4,13 @@
 | --- | --- |
 | **Project name** | Dovia |
 | **Description** | A collaborative document editor inspired by Google Docs: rich-text editing with autosave, `.txt`/`.md` import, and owner-controlled sharing (edit or view) enforced on the server, all persisted in PostgreSQL. |
-| **Live application URL** | _Not deployed yet. Add the URL here after following [README → Deployment](README.md#deployment)._ |
-| **Source code** | https://github.com/mubashir-devs/dovia _(git remote `origin`; confirm the latest commit is pushed)_ |
+| **Live application URL** | **https://dovia-ten.vercel.app** (Vercel + Neon Postgres; verified, see below) |
+| **Source code** | https://github.com/mubashir-devs/dovia (branch `main`) |
 | **README** | [README.md](README.md) |
 | **Architecture** | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | **AI workflow** | [AI_WORKFLOW.md](AI_WORKFLOW.md) |
-| **Walkthrough video** | _TODO: add the video URL_ |
+| **Walkthrough video** | ⏳ **PENDING**: not recorded yet. Script: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md); link goes in [VIDEO_LINK.txt](VIDEO_LINK.txt) |
+| **Screenshots** | [screenshots/](screenshots/README.md): real captures of the app (local production build) |
 
 ## Demo credentials
 
@@ -45,7 +46,29 @@ Passwordless demo sign-in: choose an account on `/login`. Switch accounts from t
 - TXT and Markdown import (≤ 1 MB, validated on client and server)
 - Sharing with **Can edit** / **Can view**, change permission, revoke. Enforced on the server, with access-denied handling.
 - PostgreSQL persistence via committed SQL migrations, plus an idempotent seed
-- Tests: **27 Vitest** (business logic on a real Postgres engine) and **6 Playwright** E2E journeys, all passing
+- Tests: **28 Vitest** (business logic on a real Postgres engine) and **8 Playwright** E2E journeys (7 desktop + 1 mobile). All pass locally, and **all 8 pass against the live production deployment**.
+
+## Verification results
+
+| Check | Where | Result |
+| --- | --- | --- |
+| TypeScript (`npm run typecheck`) | local | ✅ pass |
+| ESLint (`npm run lint`) | local | ✅ pass |
+| Vitest (`npm test`) | local, PGlite | ✅ 28 / 28 |
+| Playwright (`npm run test:e2e`) | local production build | ✅ 8 / 8 |
+| Production build | Vercel | ✅ ready (migrations and seed ran against Neon during the build) |
+| Playwright against **https://dovia-ten.vercel.app** | production, Neon | ✅ 8 / 8 |
+| Console errors, page errors, 5xx while browsing production | production | ✅ none |
+| Vercel runtime logs (errors/fatal) | production | ✅ 0 |
+
+What the production E2E run covers:
+
+- login redirect
+- create, format (H1, bold, underline, bullet and numbered lists), rename, autosave, **reload**, verify
+- Alex shares with Sarah → Sarah sees it in *Shared with me* and edits → Jordan gets access denied at the direct URL
+- Markdown import, TXT import, unsupported-file rejection
+- read-only access for viewers
+- mobile: navigation, no horizontal overflow, create, autosave, share
 
 ## Known limitations
 
@@ -54,7 +77,8 @@ Passwordless demo sign-in: choose an account on `/login`. Switch accounts from t
 - No version history, comments or export (P2, not started)
 - Sharing only with existing users; no invites or public links
 - Substring search and up to 200 documents per view (no pagination)
-- Not yet deployed (no hosting or database credentials were available during the build)
+- The live demo uses shared demo accounts, so documents created by one visitor are visible to others signed in as the same user
+- Running the E2E suite against production creates test documents in the demo accounts
 
 ## Future improvements
 
